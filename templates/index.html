@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>CryptoSense AI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>CryptoSense AI</h1>
+
+<div class="live-price-card">
+
+    <h2>Live Bitcoin Price</h2>
+
+    <h1 id="btc-price">Loading...</h1>
+
+    <p id="btc-change">--</p>
+
+    <canvas id="btcChart" height="90"></canvas>
+
+</div>
+
+<form action="/predict" method="POST">
+
+<input type="number" step="any" name="open" placeholder="Open Price" required>
+
+<input type="number" step="any" name="high" placeholder="High Price" required>
+
+<input type="number" step="any" name="low" placeholder="Low Price" required>
+
+<input type="number" step="any" name="close" placeholder="Close Price" required>
+
+<input type="number" step="any" name="volume" placeholder="Volume" required>
+
+<input type="number" step="any" name="marketcap" placeholder="Market Cap" required>
+
+<button type="submit">Predict</button>
+
+</form>
+
+{% if prediction %}
+
+<div class="result-box">
+
+<h2>Prediction Result</h2>
+
+<h1>{{ prediction }}</h1>
+
+<h2>Risk Level</h2>
+
+<h1>{{ risk }}</h1>
+
+{% if report_ready %}
+
+<div style="text-align:center; margin-top:15px;">
+
+    <a href="/download-report">
+        <button type="button">
+            📥 Download PDF Report
+        </button>
+    </a>
+
+</div>
+
+{% endif %}
+
+</div>
+
+{% endif %}
+
+{% if history %}
+
+<h2>Prediction History</h2>
+
+<table>
+
+<tr>
+
+<th>Time</th>
+
+<th>Prediction</th>
+
+<th>Risk</th>
+
+</tr>
+
+{% for row in history %}
+
+<tr>
+
+<td>{{ row.time }}</td>
+
+<td>{{ row.prediction }}</td>
+
+<td>{{ row.risk }}</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+{% endif %}
+
+<h2>EDA Graphs</h2>
+
+<img class="graph" src="{{ url_for('static', filename='images/price_trend.png') }}">
+
+<img class="graph" src="{{ url_for('static', filename='images/volume_distribution.png') }}">
+
+<img class="graph" src="{{ url_for('static', filename='images/correlation_heatmap.png') }}">
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<script>
+
+fetch('/api/live-bitcoin')
+.then(function(res){ return res.json(); })
+.then(function(data){
+
+    if (data.price.price) {
+
+        document.getElementById('btc-price').innerText =
+            "$" + data.price.price.toLocaleString();
+
+        var change = data.price.change_24h;
+        var changeText = change >= 0 ? ("+" + change + "%") : (change + "%");
+
+        var changeEl = document.getElementById('btc-change');
+        changeEl.innerText = changeText;
+        changeEl.style.color = change >= 0 ? "#27AE60" : "#E74C3C";
+
+    } else {
+        document.getElementById('btc-price').innerText = "Unavailable";
+    }
+
+    var ctx = document.getElementById('btcChart').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.history.labels,
+            datasets: [{
+                label: 'Bitcoin Price (USD)',
+                data: data.history.values,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37,99,235,0.1)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { ticks: { maxTicksLimit: 8 } }
+            }
+        }
+    });
+
+})
+.catch(function(err){
+    console.log(err);
+    document.getElementById('btc-price').innerText = "Unavailable";
+});
+
+</script>
+
+</body>
+
+</html>
